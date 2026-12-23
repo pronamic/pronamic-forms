@@ -16,13 +16,15 @@ use WP_HTML_Tag_Processor;
 
 /**
  * Block updater check field class
+ *
+ * @phpstan-import-type ParsedBlock from RenderFormBlockUpdater
  */
 class BlockUpdaterCheckField extends BlockUpdater {
 	/**
 	 * Update value from input.
 	 *
-	 * @param array $parsed_block Parsd block.
-	 * @return array
+	 * @param ParsedBlock $parsed_block Parsed block.
+	 * @return ParsedBlock
 	 */
 	public function update_value_from_input( $parsed_block ) {
 		$input = $this->get_input( $parsed_block );
@@ -31,7 +33,7 @@ class BlockUpdaterCheckField extends BlockUpdater {
 			return $parsed_block;
 		}
 
-		$parsed_block['attrs']['checked'] = ( $input === $parsed_block['attrs']['value'] );
+		$parsed_block['attrs']['checked'] = ( ( $parsed_block['attrs']['value'] ?? null ) === $input );
 
 		return $parsed_block;
 	}
@@ -39,8 +41,8 @@ class BlockUpdaterCheckField extends BlockUpdater {
 	/**
 	 * Update inner content.
 	 *
-	 * @param string $html         HTML.
-	 * @param array  $parsed_block Parsed block.
+	 * @param string      $html         HTML.
+	 * @param ParsedBlock $parsed_block Parsed block.
 	 * @return string
 	 */
 	public function update_inner_content( $html, $parsed_block ) {

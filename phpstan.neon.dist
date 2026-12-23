@@ -1,5 +1,6 @@
 parameters:
 	level: max
+	treatPhpDocTypesAsCertain: false
 	paths:
 		- pronamic-forms.php
 		- psr-4

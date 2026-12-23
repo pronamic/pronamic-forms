@@ -26,6 +26,8 @@ use Pronamic\WordPress\Pay\Subscriptions\SubscriptionPhase;
 
 /**
  * Pay controller class
+ *
+ * @phpstan-import-type ParsedBlock from RenderFormBlockUpdater
  */
 final class PayController {
 	/**
@@ -51,8 +53,8 @@ final class PayController {
 	 * Process payment.
 	 *
 	 * @link https://developer.wordpress.org/reference/classes/wp_block_type/__construct/
-	 * @param array $parsed_block  Parsed block.
-	 * @param int   $entry_post_id Entry post ID.
+	 * @param ParsedBlock $parsed_block  Parsed block.
+	 * @param int         $entry_post_id Entry post ID.
 	 * @return void
 	 */
 	private function process_payment( $parsed_block, $entry_post_id ) {
@@ -85,7 +87,9 @@ final class PayController {
 		/* translators: %s: entry post ID. */
 		$payment->set_description( \sprintf( \__( 'Form submission %s', 'pronamic-forms' ), $entry_post_id ) );
 
-		$gateway = PronamicPayPlugin::get_gateway( \get_option( 'pronamic_pay_config_id' ) );
+		$config_id = \get_option( 'pronamic_pay_config_id' );
+
+		$gateway = PronamicPayPlugin::get_gateway( \is_numeric( $config_id ) ? (int) $config_id : 0 );
 
 		if ( null === $gateway ) {
 			\wp_die( 'No gateway.' );
@@ -107,9 +111,9 @@ final class PayController {
 	/**
 	 * Complement payment via block.
 	 *
-	 * @param Payment  $payment      Payment.
-	 * @param Currency $currency     Currency.
-	 * @param array    $parsed_block Parsed block.
+	 * @param Payment     $payment      Payment.
+	 * @param Currency    $currency     Currency.
+	 * @param ParsedBlock $parsed_block Parsed block.
 	 * @return void
 	 */
 	private function complement_payment_via_block( $payment, $currency, $parsed_block ) {
@@ -148,15 +152,20 @@ final class PayController {
 	/**
 	 * Complement payment via block recursive.
 	 *
-	 * @param Payment  $payment      Payment.
-	 * @param Currency $currency     Currency.
-	 * @param array    $parsed_block Parsed block.
+	 * @param Payment     $payment      Payment.
+	 * @param Currency    $currency     Currency.
+	 * @param ParsedBlock $parsed_block Parsed block.
 	 * @return void
 	 */
 	private function complement_payment_via_block_recursive( $payment, $currency, $parsed_block ) {
 		$this->complement_payment_via_block( $payment, $currency, $parsed_block );
 
 		foreach ( $parsed_block['innerBlocks'] as $inner_block ) {
+			/**
+			 * Inner blocks have the same structure as the parsed block.
+			 *
+			 * @var ParsedBlock $inner_block
+			 */
 			$this->complement_payment_via_block_recursive( $payment, $currency, $inner_block );
 		}
 	}
@@ -164,9 +173,9 @@ final class PayController {
 	/**
 	 * Complement payment lines via block.
 	 *
-	 * @param Payment  $payment      Payment.
-	 * @param Currency $currency     Currency.
-	 * @param array    $parsed_block Parsed block.
+	 * @param Payment     $payment      Payment.
+	 * @param Currency    $currency     Currency.
+	 * @param ParsedBlock $parsed_block Parsed block.
 	 * @return void
 	 */
 	public function complement_payment_lines_via_block( Payment $payment, $currency, $parsed_block ): void {
@@ -206,6 +215,10 @@ final class PayController {
 			return;
 		}
 
+		if ( null === $payment->lines ) {
+			$payment->lines = new PaymentLines();
+		}
+
 		// Add line.
 		$line = $payment->lines->new_line();
 
@@ -219,8 +232,8 @@ final class PayController {
 	/**
 	 * Complement payment subscriptions via block.
 	 *
-	 * @param Payment $payment Payment.
-	 * @param array   $parsed_block Parsed block.
+	 * @param Payment     $payment      Payment.
+	 * @param ParsedBlock $parsed_block Parsed block.
 	 * @return void
 	 */
 	private function complement_payment_subscriptions_via_block( $payment, $parsed_block ) {
@@ -288,14 +301,19 @@ final class PayController {
 	/**
 	 * Complement payment subscriptions via block recursive.
 	 *
-	 * @param Payment $payment      Payment.
-	 * @param array   $parsed_block Parsed block.
+	 * @param Payment     $payment      Payment.
+	 * @param ParsedBlock $parsed_block Parsed block.
 	 * @return void
 	 */
 	private function complement_payment_subscriptions_via_block_recursive( $payment, $parsed_block ) {
 		$this->complement_payment_subscriptions_via_block( $payment, $parsed_block );
 
 		foreach ( $parsed_block['innerBlocks'] as $inner_block ) {
+			/**
+			 * Inner blocks have the same structure as the parsed block.
+			 *
+			 * @var ParsedBlock $inner_block
+			 */
 			$this->complement_payment_subscriptions_via_block_recursive( $payment, $inner_block );
 		}
 	}
@@ -303,7 +321,7 @@ final class PayController {
 	/**
 	 * Get currency.
 	 *
-	 * @param array $parsed_block Parsed block.
+	 * @param ParsedBlock $parsed_block Parsed block.
 	 * @return Currency|null
 	 */
 	private function get_currency_via_block_recursive( $parsed_block ) {
@@ -314,6 +332,11 @@ final class PayController {
 		}
 
 		foreach ( $parsed_block['innerBlocks'] as $inner_block ) {
+			/**
+			 * Inner blocks have the same structure as the parsed block.
+			 *
+			 * @var ParsedBlock $inner_block
+			 */
 			$currency = $this->get_currency_via_block_recursive( $inner_block );
 
 			if ( null !== $currency ) {
@@ -327,7 +350,7 @@ final class PayController {
 	/**
 	 * Get currency.
 	 *
-	 * @param array $parsed_block Parsed block.
+	 * @param ParsedBlock $parsed_block Parsed block.
 	 * @return Currency|null
 	 */
 	private function get_currency_via_block( $parsed_block ) {

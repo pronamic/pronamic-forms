@@ -56,8 +56,8 @@ final class PostTypesController {
 	 * Manage posts columns.
 	 *
 	 * @link https://developer.wordpress.org/reference/hooks/manage_post_type_posts_columns/
-	 * @param array $columns Columns.
-	 * @return array
+	 * @param array<string, string> $columns Columns.
+	 * @return array<string, string>
 	 */
 	private function manage_posts_columns( $columns ) {
 		$columns['pronamic_submission_origin'] = \__( 'Origin', 'pronamic-forms' );
@@ -90,6 +90,9 @@ final class PostTypesController {
 			case 'pronamic_submission_origin':
 				$origin_title = \get_post_meta( $post_id, '_pronamic_submission_origin_title', true );
 				$origin_url   = \get_post_meta( $post_id, '_pronamic_submission_origin_url', true );
+
+				$origin_title = \is_string( $origin_title ) ? $origin_title : '';
+				$origin_url   = \is_string( $origin_url ) ? $origin_url : '';
 
 				if ( '' !== $origin_url ) {
 					\printf(

@@ -19,8 +19,8 @@ use WP_Block_Type_Registry;
  * Render form block updater class
  *
  * @link https://github.com/WordPress/WordPress/blob/ee3beccbd150fce4fb508c7a597d876b6dfc1693/wp-includes/blocks.php#L2043-L2074s
- * @phpstan-type BlockAttributes array{ id?: string, type?: string, name?: string, serverName?: string, value?: string }
- * @phpstan-type ParsedBlock array{ blockName: string, attrs: BlockAttributes, innerBlocks: array, innerHTML: string }
+ * @phpstan-type BlockAttributes array{ id?: string, type?: string, name?: string, serverName?: string, value?: string, checked?: bool, reference?: string, paymentAmount?: string, hash?: string, result?: string }
+ * @phpstan-type ParsedBlock array{ blockName: string|null, attrs: BlockAttributes, innerBlocks: array<array<mixed>>, innerHTML: string, innerContent: array<string|null> }
  */
 class RenderFormBlockUpdater {
 	/**
@@ -47,8 +47,8 @@ class RenderFormBlockUpdater {
 	/**
 	 * Update parsed block.
 	 *
-	 * @param ParsedBlock           $parsed_block      Parsed block array.
-	 * @param array<string, string> $available_context Available context.
+	 * @param ParsedBlock  $parsed_block      Parsed block array.
+	 * @param array<mixed> $available_context Available context.
 	 * @return ParsedBlock
 	 */
 	public function update_parsed_block( $parsed_block, $available_context = [] ) {
@@ -56,20 +56,31 @@ class RenderFormBlockUpdater {
 
 		$block_type = WP_Block_Type_Registry::get_instance()->get_registered( $block_name );
 
-		$context = $this->get_block_context( $block_type, $available_context );
+		if ( null !== $block_type && \array_key_exists( $block_type->name, $this->updaters ) ) {
+			$updater = $this->updaters[ $block_type->name ];
 
-		if ( \array_key_exists( $block_name, $this->updaters ) ) {
-			$updater = $this->updaters[ $block_name ];
+			$context = $this->get_block_context( $block_type, $available_context );
 
 			$parsed_block = $updater->update_block_attributes( $parsed_block, $context );
 			$parsed_block = $updater->update_value_from_input( $parsed_block );
 			$parsed_block = $this->update_inner_content( $parsed_block, $updater->update_inner_content( ... ) );
 		}
 
-		$child_context = $this->get_child_context( $block_type, $parsed_block['attrs'], $available_context );
+		$child_context = $available_context;
+
+		if ( null !== $block_type ) {
+			$child_context = $this->get_child_context( $block_type, $parsed_block['attrs'], $available_context );
+		}
 
 		$parsed_block['innerBlocks'] = \array_map(
-			fn( $inner_block ) => $this->update_parsed_block( $inner_block, $child_context ),
+			function ( $inner_block ) use ( $child_context ) {
+				/**
+				 * Inner blocks have the same structure as the parsed block.
+				 *
+				 * @var ParsedBlock $inner_block
+				 */
+				return $this->update_parsed_block( $inner_block, $child_context );
+			},
 			$parsed_block['innerBlocks']
 		);
 
@@ -80,14 +91,14 @@ class RenderFormBlockUpdater {
 	 * Get block context.
 	 *
 	 * @link https://github.com/WordPress/WordPress/blob/24ebcea8b89414c2782148ff2ce47280c266d900/wp-includes/class-wp-block.php#L151-L163
-	 * @param WP_Block_Type         $block_type        Block type.
-	 * @param array<string, string> $available_context Available context.
-	 * @return array<string, string>
+	 * @param WP_Block_Type $block_type        Block type.
+	 * @param array<mixed>  $available_context Available context.
+	 * @return array<mixed>
 	 */
 	private function get_block_context( $block_type, $available_context ) {
 		$context = [];
 
-		foreach ( $block_type->uses_context as $context_name ) {
+		foreach ( $block_type->get_uses_context() as $context_name ) {
 			if ( \array_key_exists( $context_name, $available_context ) ) {
 				$context[ $context_name ] = $available_context[ $context_name ];
 			}
@@ -99,10 +110,10 @@ class RenderFormBlockUpdater {
 	 * Get child context.
 	 *
 	 * @link https://github.com/WordPress/WordPress/blob/24ebcea8b89414c2782148ff2ce47280c266d900/wp-includes/class-wp-block.php#L151-L163
-	 * @param WP_Block_Type         $block_type        Block type.
-	 * @param array<string, string> $attributes        Attributes.
-	 * @param array<string, string> $available_context Available context.
-	 * @return array<string, string>
+	 * @param WP_Block_Type        $block_type        Block type.
+	 * @param array<string, mixed> $attributes        Attributes.
+	 * @param array<mixed>         $available_context Available context.
+	 * @return array<mixed>
 	 */
 	private function get_child_context( $block_type, $attributes, $available_context ) {
 		$child_context = $available_context;

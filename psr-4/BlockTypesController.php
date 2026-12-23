@@ -45,76 +45,21 @@ final class BlockTypesController {
 		\register_block_type(
 			__DIR__ . '/../blocks/form',
 			[
-				'render_callback' => function ( $attributes, $content, $block ) {
-					$form_closing_tag_position = \strrpos( $content, '</form>' );
-
-					if ( false === $form_closing_tag_position ) {
-						return $content;
-					}
-
-					if ( ! \array_key_exists( 'pronamic-forms/hash', $block->context ) ) {
-						return $content;
-					}
-
-					$hash = $block->context['pronamic-forms/hash'];
-
-					$input_hidden_hash = \sprintf(
-						'<input type="hidden" name="pronamic_pay_form_hash" value="%s" />',
-						\esc_attr( $hash )
-					);
-
-					$content = \substr_replace( $content, $input_hidden_hash, $form_closing_tag_position, 0 );
-
-					return $content;
-				},
+				'render_callback' => $this->render_form( ... ),
 			]
 		);
 
 		\register_block_type(
 			__DIR__ . '/../blocks/form-field',
 			[
-				'render_callback' => function ( $attributes, $content, $block ) {
-					$content = $this->update_control_element( $attributes, $content, $block );
-
-					$processor = new WP_HTML_Tag_Processor( $content );
-
-					if ( 'radio' !== $attributes['type'] ) {
-						$control_id = \wp_unique_id( 'wp-block-pronamic-form-control__element-' );
-
-						if ( $processor->next_tag( 'label' ) ) {
-							$processor->set_attribute( 'for', $control_id );
-						}
-
-						if ( $processor->next_tag( [ 'class_name' => 'wp-block-pronamic-form-control__element' ] ) ) {
-							$processor->set_attribute( 'id', $control_id );
-						}
-					}
-
-					return $processor->get_updated_html();
-				},
+				'render_callback' => $this->render_form_field( ... ),
 			]
 		);
 
 		\register_block_type(
 			__DIR__ . '/../blocks/form-radio-option',
 			[
-				'render_callback' => function ( $attributes, $content, $block ) {
-					$content = $this->update_control_element( $attributes, $content, $block );
-
-					$processor = new WP_HTML_Tag_Processor( $content );
-
-					$control_id = \wp_unique_id( 'wp-block-pronamic-form-control__element-' );
-
-					if ( $processor->next_tag( [ 'class_name' => 'wp-block-pronamic-form-control__element' ] ) ) {
-						$processor->set_attribute( 'id', $control_id );
-					}
-
-					if ( $processor->next_tag( 'label' ) ) {
-						$processor->set_attribute( 'for', $control_id );
-					}
-
-					return $processor->get_updated_html();
-				},
+				'render_callback' => $this->render_form_option( ... ),
 			]
 		);
 
@@ -147,23 +92,7 @@ final class BlockTypesController {
 		\register_block_type(
 			__DIR__ . '/../blocks/form-checkbox-option',
 			[
-				'render_callback' => function ( $attributes, $content, $block ) {
-					$content = $this->update_control_element( $attributes, $content, $block );
-
-					$processor = new WP_HTML_Tag_Processor( $content );
-
-					$control_id = \wp_unique_id( 'wp-block-pronamic-form-control__element-' );
-
-					if ( $processor->next_tag( [ 'class_name' => 'wp-block-pronamic-form-control__element' ] ) ) {
-						$processor->set_attribute( 'id', $control_id );
-					}
-
-					if ( $processor->next_tag( 'label' ) ) {
-						$processor->set_attribute( 'for', $control_id );
-					}
-
-					return $processor->get_updated_html();
-				},
+				'render_callback' => $this->render_form_option( ... ),
 			]
 		);
 
@@ -178,58 +107,21 @@ final class BlockTypesController {
 		\register_block_type(
 			__DIR__ . '/../blocks/form-control',
 			[
-				'render_callback' => function ( $attributes, $content, $block ) {
-					$content = $this->update_control_element( $attributes, $content, $block );
-
-					return $content;
-				},
+				'render_callback' => $this->render_form_control( ... ),
 			]
 		);
 
 		\register_block_type(
 			__DIR__ . '/../blocks/form-label',
 			[
-				'render_callback' => function ( $attributes, $content, $block ) {
-					$processor = new WP_HTML_Tag_Processor( $content );
-
-					if ( $processor->next_tag( 'label' ) ) {
-						$for = $processor->get_attribute( 'for' );
-
-						if ( null === $for && \array_key_exists( 'pronamic/form-field-id', $block->context ) ) {
-							$field_id = $block->context['pronamic/form-field-id'];
-
-							$for = $field_id . '-input';
-
-							$processor->set_attribute( 'for', $for );
-						}
-					}
-
-					return $processor->get_updated_html();
-				},
+				'render_callback' => $this->render_form_label( ... ),
 			]
 		);
 
 		\register_block_type(
 			__DIR__ . '/../blocks/form-submission-notification',
 			[
-				/**
-				 * Render callback for form submssion notification.
-				 *
-				 * @link https://github.com/WordPress/gutenberg/blob/7340783694bdeaa8c4c73030b7a05c83cdcffa44/packages/block-library/src/form-submission-notification/index.php#L9
-				 */
-				'render_callback' => function ( $attributes, $content, $block ) {
-					if ( ! \array_key_exists( 'pronamic-forms/submissionState', $block->context ) ) {
-						return '';
-					}
-
-					$result = $block->context['pronamic-forms/submissionState'];
-
-					if ( $result !== $attributes['type'] ) {
-						return '';
-					}
-
-					return $content;
-				},
+				'render_callback' => $this->render_form_submission_notification( ... ),
 			]
 		);
 
@@ -261,11 +153,163 @@ final class BlockTypesController {
 	}
 
 	/**
+	 * Render callback for form.
+	 *
+	 * @param array<string, mixed> $attributes Attributes.
+	 * @param string               $content    Content.
+	 * @param WP_Block             $block      Block.
+	 * @return string
+	 */
+	private function render_form( $attributes, $content, $block ) {
+		$form_closing_tag_position = \strrpos( $content, '</form>' );
+
+		if ( false === $form_closing_tag_position ) {
+			return $content;
+		}
+
+		if ( ! \array_key_exists( 'pronamic-forms/hash', $block->context ) ) {
+			return $content;
+		}
+
+		$hash = $block->context['pronamic-forms/hash'];
+
+		if ( ! \is_string( $hash ) ) {
+			return $content;
+		}
+
+		$input_hidden_hash = \sprintf(
+			'<input type="hidden" name="pronamic_pay_form_hash" value="%s" />',
+			\esc_attr( $hash )
+		);
+
+		$content = \substr_replace( $content, $input_hidden_hash, $form_closing_tag_position, 0 );
+
+		return $content;
+	}
+
+	/**
+	 * Render callback for form field.
+	 *
+	 * @param array<string, mixed> $attributes Attributes.
+	 * @param string               $content    Content.
+	 * @param WP_Block             $block      Block.
+	 * @return string
+	 */
+	private function render_form_field( $attributes, $content, $block ) {
+		$content = $this->update_control_element( $attributes, $content, $block );
+
+		$processor = new WP_HTML_Tag_Processor( $content );
+
+		if ( 'radio' !== $attributes['type'] ) {
+			$control_id = \wp_unique_id( 'wp-block-pronamic-form-control__element-' );
+
+			if ( $processor->next_tag( [ 'tag_name' => 'label' ] ) ) {
+				$processor->set_attribute( 'for', $control_id );
+			}
+
+			if ( $processor->next_tag( [ 'class_name' => 'wp-block-pronamic-form-control__element' ] ) ) {
+				$processor->set_attribute( 'id', $control_id );
+			}
+		}
+
+		return $processor->get_updated_html();
+	}
+
+	/**
+	 * Render callback for form radio or checkbox option.
+	 *
+	 * @param array<string, mixed> $attributes Attributes.
+	 * @param string               $content    Content.
+	 * @param WP_Block             $block      Block.
+	 * @return string
+	 */
+	private function render_form_option( $attributes, $content, $block ) {
+		$content = $this->update_control_element( $attributes, $content, $block );
+
+		$processor = new WP_HTML_Tag_Processor( $content );
+
+		$control_id = \wp_unique_id( 'wp-block-pronamic-form-control__element-' );
+
+		if ( $processor->next_tag( [ 'class_name' => 'wp-block-pronamic-form-control__element' ] ) ) {
+			$processor->set_attribute( 'id', $control_id );
+		}
+
+		if ( $processor->next_tag( [ 'tag_name' => 'label' ] ) ) {
+			$processor->set_attribute( 'for', $control_id );
+		}
+
+		return $processor->get_updated_html();
+	}
+
+	/**
+	 * Render callback for form control.
+	 *
+	 * @param array<string, mixed> $attributes Attributes.
+	 * @param string               $content    Content.
+	 * @param WP_Block             $block      Block.
+	 * @return string
+	 */
+	private function render_form_control( $attributes, $content, $block ) {
+		$content = $this->update_control_element( $attributes, $content, $block );
+
+		return $content;
+	}
+
+	/**
+	 * Render callback for form label.
+	 *
+	 * @param array<string, mixed> $attributes Attributes.
+	 * @param string               $content    Content.
+	 * @param WP_Block             $block      Block.
+	 * @return string
+	 */
+	private function render_form_label( $attributes, $content, $block ) {
+		$processor = new WP_HTML_Tag_Processor( $content );
+
+		if ( $processor->next_tag( [ 'tag_name' => 'label' ] ) ) {
+			$for = $processor->get_attribute( 'for' );
+
+			if ( null === $for && \array_key_exists( 'pronamic/form-field-id', $block->context ) ) {
+				$field_id = $block->context['pronamic/form-field-id'];
+
+				if ( \is_string( $field_id ) ) {
+					$processor->set_attribute( 'for', $field_id . '-input' );
+				}
+			}
+		}
+
+		return $processor->get_updated_html();
+	}
+
+	/**
+	 * Render callback for form submission notification.
+	 *
+	 * @link https://github.com/WordPress/gutenberg/blob/7340783694bdeaa8c4c73030b7a05c83cdcffa44/packages/block-library/src/form-submission-notification/index.php#L9
+	 * @param array<string, mixed> $attributes Attributes.
+	 * @param string               $content    Content.
+	 * @param WP_Block             $block      Block.
+	 * @return string
+	 */
+	private function render_form_submission_notification( $attributes, $content, $block ) {
+		if ( ! \array_key_exists( 'pronamic-forms/submissionState', $block->context ) ) {
+			return '';
+		}
+
+		$result = $block->context['pronamic-forms/submissionState'];
+
+		if ( $result !== $attributes['type'] ) {
+			return '';
+		}
+
+		return $content;
+	}
+
+	/**
 	 * Update control element.
 	 *
-	 * @param array    $attributes Attributes.
-	 * @param string   $content    Content.
-	 * @param WP_Block $block      Block.
+	 * @param array<string, mixed> $attributes Attributes.
+	 * @param string               $content    Content.
+	 * @param WP_Block             $block      Block.
 	 * @return string
 	 */
 	private function update_control_element( $attributes, $content, $block ) {
@@ -283,7 +327,9 @@ final class BlockTypesController {
 			if ( '' === $id && \array_key_exists( 'pronamic/form-field-id', $block->context ) ) {
 				$field_id = $block->context['pronamic/form-field-id'];
 
-				$processor->set_attribute( 'id', $field_id . '-input' );
+				if ( \is_string( $field_id ) ) {
+					$processor->set_attribute( 'id', $field_id . '-input' );
+				}
 			}
 		}
 
@@ -295,9 +341,9 @@ final class BlockTypesController {
 	 *
 	 * @link https://developer.wordpress.org/reference/hooks/get_block_type_variations/
 	 * @link https://github.com/WordPress/wordpress-develop/blob/6.6/src/wp-includes/class-wp-block-type.php#L608-L616
-	 * @param array         $variations Variations.
-	 * @param WP_Block_Type $block_type Block type.
-	 * @return array
+	 * @param array<array<string, mixed>> $variations Variations.
+	 * @param WP_Block_Type               $block_type Block type.
+	 * @return array<array<string, mixed>>
 	 */
 	private function get_block_type_variations( $variations, $block_type ) {
 		$variations = $this->maybe_add_core_button_variations( $variations, $block_type );
@@ -308,9 +354,9 @@ final class BlockTypesController {
 	/**
 	 * Maybe add core button variations.
 	 *
-	 * @param array         $variations Variations.
-	 * @param WP_Block_Type $block_type Block type.
-	 * @return array
+	 * @param array<array<string, mixed>> $variations Variations.
+	 * @param WP_Block_Type               $block_type Block type.
+	 * @return array<array<string, mixed>>
 	 */
 	private function maybe_add_core_button_variations( $variations, $block_type ) {
 		if ( 'core/button' !== $block_type->name ) {

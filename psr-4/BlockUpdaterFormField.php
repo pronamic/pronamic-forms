@@ -16,13 +16,15 @@ use WP_HTML_Tag_Processor;
 
 /**
  * Block updater form field class
+ *
+ * @phpstan-import-type ParsedBlock from RenderFormBlockUpdater
  */
 class BlockUpdaterFormField extends BlockUpdater {
 	/**
 	 * Update inner content.
 	 *
-	 * @param string $html         HTML.
-	 * @param array  $parsed_block Parsed block.
+	 * @param string      $html         HTML.
+	 * @param ParsedBlock $parsed_block Parsed block.
 	 * @return string
 	 */
 	public function update_inner_content( $html, $parsed_block ) {

@@ -16,8 +16,7 @@ namespace Pronamic\PronamicForms;
  * Render form block controller class
  *
  * @link https://github.com/WordPress/WordPress/blob/ee3beccbd150fce4fb508c7a597d876b6dfc1693/wp-includes/blocks.php#L2043-L2074s
- * @phpstan-type BlockAttributes array{ id?: string, type?: string, name?: string, value?: string }
- * @phpstan-type ParsedBlock array{ blockName: string, attrs: BlockAttributes, innerBlocks: array, innerHTML: string }
+ * @phpstan-import-type ParsedBlock from RenderFormBlockUpdater
  */
 final class RenderFormBlockController {
 	/**
@@ -34,9 +33,9 @@ final class RenderFormBlockController {
 	/**
 	 * Render block context.
 	 *
-	 * @param array       $context      Context.
-	 * @param ParsedBlock $parsed_block Parsed block.
-	 * @return array
+	 * @param array<string, mixed> $context      Context.
+	 * @param ParsedBlock          $parsed_block Parsed block.
+	 * @return array<string, mixed>
 	 */
 	private function render_block_context( $context, $parsed_block ) {
 		$block_name = $parsed_block['blockName'];
@@ -45,10 +44,10 @@ final class RenderFormBlockController {
 			return $context;
 		}
 
-		$context['pronamic-forms/hash'] = $parsed_block['attrs']['hash'];
+		$context['pronamic-forms/hash'] = $parsed_block['attrs']['hash'] ?? '';
 
-		$context['pronamic-forms/submissionResult'] = $parsed_block['attrs']['result'];
-		$context['pronamic-forms/submissionState']  = $parsed_block['attrs']['result'];
+		$context['pronamic-forms/submissionResult'] = $parsed_block['attrs']['result'] ?? '';
+		$context['pronamic-forms/submissionState']  = $parsed_block['attrs']['result'] ?? '';
 
 		return $context;
 	}
@@ -91,7 +90,7 @@ final class RenderFormBlockController {
 		}
 
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Public form.
-		if ( ! \array_key_exists( 'pronamic_pay_form_hash', $_POST ) ) {
+		if ( ! isset( $_POST['pronamic_pay_form_hash'] ) || ! \is_string( $_POST['pronamic_pay_form_hash'] ) ) {
 			return $parsed_block;
 		}
 
