@@ -17,6 +17,8 @@ use WP_Post;
 
 /**
  * Form submission processor class
+ *
+ * @phpstan-import-type ParsedBlock from RenderFormBlockUpdater
  */
 final class FormSubmissionProcessor {
 	/**
@@ -25,16 +27,19 @@ final class FormSubmissionProcessor {
 	 * Executed from the `render_block_data` filter.
 	 *
 	 * @link https://developer.wordpress.org/reference/classes/wp_block_type/__construct/
-	 * @param array $parsed_block Parsed block.
+	 * @param ParsedBlock $parsed_block Parsed block.
 	 * @return void
 	 * @throws \Exception Throws an exception if the form cannot be saved as a submission post.
 	 */
 	public function maybe_process_form( $parsed_block ) {
+		$option_date_format = \get_option( 'date_format' );
+		$option_time_format = \get_option( 'time_format' );
+
 		$date_format = \sprintf(
 			/* translators: 1: date format, 2: time format */
 			\_x( '%1$s %2$s', 'date time format', 'pronamic-forms' ),
-			\get_option( 'date_format' ),
-			\get_option( 'time_format' )
+			\is_string( $option_date_format ) ? $option_date_format : '',
+			\is_string( $option_time_format ) ? $option_time_format : ''
 		);
 
 		$meta_input = [];
@@ -47,24 +52,24 @@ final class FormSubmissionProcessor {
 			$meta_input['_pronamic_submission_origin_permalink'] = \get_permalink( $origin_post );
 		}
 
-		if ( \array_key_exists( 'HTTP_HOST', $_SERVER ) && \array_key_exists( 'REQUEST_URI', $_SERVER ) ) {
-			$http_host   = \sanitize_text_field( \wp_unslash( $_SERVER['HTTP_HOST'] ) );
-			$request_uri = \sanitize_text_field( \wp_unslash( $_SERVER['REQUEST_URI'] ) );
+		$http_host   = $this->get_server_value( 'HTTP_HOST' );
+		$request_uri = $this->get_server_value( 'REQUEST_URI' );
 
+		if ( null !== $http_host && null !== $request_uri ) {
 			$url = ( \is_ssl() ? 'https://' : 'http://' ) . $http_host . $request_uri;
 
 			$meta_input['_pronamic_submission_origin_url'] = $url;
 		}
 
-		if ( \array_key_exists( 'REMOTE_ADDR', $_SERVER ) ) {
-			$ip = \sanitize_text_field( \wp_unslash( $_SERVER['REMOTE_ADDR'] ) );
+		$ip = $this->get_server_value( 'REMOTE_ADDR' );
 
+		if ( null !== $ip ) {
 			$meta_input['_pronamic_submission_ip_address'] = $ip;
 		}
 
-		if ( \array_key_exists( 'HTTP_USER_AGENT', $_SERVER ) ) {
-			$user_agent = \sanitize_text_field( \wp_unslash( $_SERVER['HTTP_USER_AGENT'] ) );
+		$user_agent = $this->get_server_value( 'HTTP_USER_AGENT' );
 
+		if ( null !== $user_agent ) {
 			$meta_input['_pronamic_submission_user_agent'] = $user_agent;
 		}
 
@@ -88,5 +93,19 @@ final class FormSubmissionProcessor {
 		}
 
 		\do_action( 'pronamic_forms_entry_inserted', $parsed_block, $result );
+	}
+
+	/**
+	 * Get server value.
+	 *
+	 * @param string $key Key.
+	 * @return string|null
+	 */
+	private function get_server_value( $key ) {
+		if ( ! isset( $_SERVER[ $key ] ) || ! \is_string( $_SERVER[ $key ] ) ) {
+			return null;
+		}
+
+		return \sanitize_text_field( \wp_unslash( $_SERVER[ $key ] ) );
 	}
 }

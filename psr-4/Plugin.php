@@ -26,7 +26,7 @@ final class Plugin {
 	/**
 	 * Controller.
 	 *
-	 * @var array
+	 * @var array<BlockEditorController|BlockPatternCategoriesController|BlockPatternsController|BlockTypesController|PayController|PaymentMethodBlocksController|PostTypesController|RenderFormBlockController>
 	 */
 	private $controllers = [];
 

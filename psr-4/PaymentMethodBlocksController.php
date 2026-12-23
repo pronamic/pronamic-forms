@@ -33,9 +33,9 @@ final class PaymentMethodBlocksController {
 	 *
 	 * @link https://developer.wordpress.org/reference/hooks/get_block_type_variations/
 	 * @link https://github.com/WordPress/wordpress-develop/blob/6.6/src/wp-includes/class-wp-block-type.php#L608-L616
-	 * @param array         $variations Variations.
-	 * @param WP_Block_Type $block_type Block type.
-	 * @return array
+	 * @param array<array<string, mixed>> $variations Variations.
+	 * @param WP_Block_Type               $block_type Block type.
+	 * @return array<array<string, mixed>>
 	 */
 	private function get_block_type_variations( $variations, $block_type ) {
 		$variations = $this->maybe_add_radio_options( $variations, $block_type );
@@ -64,6 +64,10 @@ final class PaymentMethodBlocksController {
 
 		$image_contents = \file_get_contents( $image_path, true );
 
+		if ( false === $image_contents ) {
+			return $label;
+		}
+
 		$src = 'data:image/svg+xml;base64,' . \base64_encode( $image_contents );
 
 		return \sprintf(
@@ -79,7 +83,7 @@ final class PaymentMethodBlocksController {
 	/**
 	 * Get payment methods.
 	 *
-	 * @return array
+	 * @return array<array{ id: string, title: string, label: string }>
 	 */
 	private function get_payment_methods() {
 		return [
@@ -104,9 +108,9 @@ final class PaymentMethodBlocksController {
 	/**
 	 * Maybe add payment method variations.
 	 *
-	 * @param array         $variations Variations.
-	 * @param WP_Block_Type $block_type Block type.
-	 * @return array
+	 * @param array<array<string, mixed>> $variations Variations.
+	 * @param WP_Block_Type               $block_type Block type.
+	 * @return array<array<string, mixed>>
 	 */
 	private function maybe_add_radio_options( $variations, $block_type ) {
 		if ( 'pronamic/form-radio-option' !== $block_type->name ) {
@@ -144,9 +148,9 @@ final class PaymentMethodBlocksController {
 	/**
 	 * Maybe add payment method variations.
 	 *
-	 * @param array         $variations Variations.
-	 * @param WP_Block_Type $block_type Block type.
-	 * @return array
+	 * @param array<array<string, mixed>> $variations Variations.
+	 * @param WP_Block_Type               $block_type Block type.
+	 * @return array<array<string, mixed>>
 	 */
 	private function maybe_add_radio_field( $variations, $block_type ) {
 		if ( 'pronamic/form-radio-field' !== $block_type->name ) {
