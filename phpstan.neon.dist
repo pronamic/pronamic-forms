@@ -2,4 +2,4 @@ parameters:
 	level: max
 	paths:
 		- pronamic-forms.php
-		- php
+		- psr-4
