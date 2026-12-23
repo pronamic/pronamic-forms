@@ -72,16 +72,16 @@
         },
         {
             "name": "pronamic/wp-pay-logos",
-            "version": "v2.3.2",
+            "version": "v2.3.4",
             "source": {
                 "type": "git",
                 "url": "https://github.com/pronamic/wp-pay-logos.git",
-                "reference": "a430833c031a7f88e30ea4f196ae3ad3beb24823"
+                "reference": "66b79f5aced26a4fd13ab609ab63b2baffae3458"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/pronamic/wp-pay-logos/zipball/a430833c031a7f88e30ea4f196ae3ad3beb24823",
-                "reference": "a430833c031a7f88e30ea4f196ae3ad3beb24823",
+                "url": "https://api.github.com/repos/pronamic/wp-pay-logos/zipball/66b79f5aced26a4fd13ab609ab63b2baffae3458",
+                "reference": "66b79f5aced26a4fd13ab609ab63b2baffae3458",
                 "shasum": ""
             },
             "require": {
@@ -110,9 +110,10 @@
             ],
             "support": {
                 "issues": "https://github.com/pronamic/wp-pay-logos/issues",
-                "source": "https://github.com/pronamic/wp-pay-logos/tree/v2.3.2"
+                "source": "https://github.com/pronamic/wp-pay-logos/tree/v2.3.4"
             },
-            "time": "2025-12-01T15:29:15+00:00"
+            "time": "2026-12-23T09:39:17+00:00",
+            "published-time": "2026-12-23T09:39:22+00:00"
         }
     ],
     "packages-dev": [
@@ -6753,5 +6754,5 @@
         "php": "^8.2"
     },
     "platform-dev": {},
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.11.0"
 }
