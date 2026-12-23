@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Pronamic\PronamicForms;
 
 use Pronamic\WpPayLogos\ImageService;
+use WP_Block_Type;
 
 /**
  * Payment method blocks controller class

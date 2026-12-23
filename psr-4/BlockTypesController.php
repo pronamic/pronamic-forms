@@ -12,6 +12,8 @@ declare(strict_types=1);
 
 namespace Pronamic\PronamicForms;
 
+use WP_Block;
+use WP_Block_Type;
 use WP_HTML_Tag_Processor;
 
 /**
