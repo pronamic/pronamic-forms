@@ -7,9 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.4] - 2026-12-24
+
 ### Fixed
 
 - Payment amounts entered by visitors with a decimal comma or thousands separators, such as `25,00` and `1.250,00`, no longer result in an error when submitting a form.
+
+Full set of changes: [`2.1.3...2.1.4`][2.1.4]
+
+[2.1.4]: https://github.com/pronamic/pronamic-forms/compare/v2.1.3...v2.1.4
 
 ## [2.1.3] - 2026-12-23
 
