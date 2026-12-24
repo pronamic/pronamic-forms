@@ -16,6 +16,7 @@ use Pronamic\WordPress\DateTime\DateTimeImmutable;
 use Pronamic\WordPress\Money\Currencies;
 use Pronamic\WordPress\Money\Currency;
 use Pronamic\WordPress\Money\Money;
+use Pronamic\WordPress\Money\Parser;
 use Pronamic\WordPress\Pay\Customer;
 use Pronamic\WordPress\Pay\Plugin as PronamicPayPlugin;
 use Pronamic\WordPress\Pay\Payments\Payment;
@@ -184,6 +185,8 @@ final class PayController {
 
 		$amount = $attributes['paymentAmount'] ?? null;
 
+		$is_input = false;
+
 		$reference = $attributes['reference'] ?? null;
 
 		if ( 'pronamic-pay-amount' === $reference ) {
@@ -191,6 +194,8 @@ final class PayController {
 
 			if ( null !== $value && '' !== $value ) {
 				$amount = $value;
+
+				$is_input = true;
 			}
 		}
 
@@ -222,11 +227,35 @@ final class PayController {
 		// Add line.
 		$line = $payment->lines->new_line();
 
-		$amount = new Money( $amount, $currency );
+		$amount = $is_input ? $this->parse_amount( $amount, $currency ) : new Money( $amount, $currency );
 
 		$line->set_quantity( 1 );
 		$line->set_unit_price( $amount );
 		$line->set_total_amount( $amount );
+	}
+
+	/**
+	 * Parse amount entered by a visitor.
+	 *
+	 * The money parser ignores unknown characters, which can turn `25.00 euro` into 2500
+	 * and `12abc34` into 1234. Only pass on values that are clearly an amount, so that
+	 * visitors never pay a different amount than they entered.
+	 *
+	 * @param string   $value    Value, for example `25`, `25,00`, `25.00`, `1.250,00` or `€ 25,-`.
+	 * @param Currency $currency Currency.
+	 * @return Money
+	 * @throws \InvalidArgumentException Throws an exception if the value is not an amount.
+	 */
+	private function parse_amount( $value, $currency ) {
+		$value = \trim( $value );
+
+		if ( 1 !== \preg_match( '/^(?:\p{Sc}\s*)?-?(?:\d{1,3}(?:[.,\s]\d{3})+|\d*)(?:[.,](?:\d{0,2}|-))?$/u', $value ) ) {
+			throw new \InvalidArgumentException( 'The value is not a valid amount.' );
+		}
+
+		$parser = new Parser();
+
+		return $parser->parse( $value, $currency );
 	}
 
 	/**

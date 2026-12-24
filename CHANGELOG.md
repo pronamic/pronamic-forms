@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Payment amounts entered by visitors with a decimal comma or thousands separators, such as `25,00` and `1.250,00`, no longer result in an error when submitting a form.
+
 ## [2.1.3] - 2026-12-23
 
 ### Changed
